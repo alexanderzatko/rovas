@@ -3,10 +3,8 @@ title: Vitajte v Rováši
 format: filtered_html
 ---
 
-Rováš vám umožňuje zapojiť sa do <a href="https://neofund.sk/" target="_new">NEO</a> - komunitného ekonomického systému s jednoduchými pravidlami:
+Rováš je otvorená platforma na evidovanie a uznávanie prínosu k spoločnému dobru — dobrovoľníckej práce, darov a platenia daní — na jednej porovnateľnej stupnici.
 
-- Vytvorte **akýkoľvek** produkt alebo službu, za ktorú môžete získať odmenu v Rováši alebo ju zakúpiť prostredníctvom neho, a za každú hodinu svojej práce získate 10 **chronov** (mena NEO).
-- Ak si niekto kúpi alebo odmení váš produkt alebo službu, Rováš vám poskytne nepeňažnú odmenu **za merit**,
-- Použite svoje chrony na nákup produktov iných ľudí alebo ich vymeňte za akúkoľvek inú menu.
+Prevádzkuje ju <a href="https://neofund.sk/" target="_new">NeoFund</a>. Overený prínos sa mení na **chrony** (auditovateľná evidencia dobrovoľníckych hodín) a **merity** (neprenosné skóre hodnoty darovanej spoločnosti). V Rováši môžete podávať pracovné výkazy, podporovať projekty a budovať verejný merit signál.
 
-Viac informácií nájdete na stránke **[s pravidlami](/rules)**
+Ako to funguje, nájdete na stránke **[Pravidlá](/rules)**.

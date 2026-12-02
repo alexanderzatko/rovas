@@ -1,12 +1,10 @@
 ---
-title: Vitajte v Rováši
+title: Welcome to Rovas
 format: full_html
 ---
 
-Rovas allows you to participate in <a href="https://neofund.sk/" target="_new">NEO</a> - a community economic system with simple rules:
+Rovas is the open platform for recording and recognizing contribution to the commons — volunteer work, gifts, and tax payments — on one comparable scale.
 
-- create **any** product or service that can be rewarded in or purchased through Rovas and you will get 10 **chrons** (the NEO currency) for every hourt of your labor,
-- if somebody buys, or rewards your product or service, Rovas will give you a non-monetary **merit** reward,
-- use your chrons to buy other people's products, or exchange it for any other currency.
+Operated by <a href="https://neofund.sk/" target="_new">NeoFund</a>, it turns verified contribution into **Chrons** (an auditable ledger of volunteer hours) and **Merits** (a non-transferable score of value given to society). Use Rovas to file work reports, support projects, and build a public Merit signal.
 
-See the **[Rules](/rules)** page for more information
+See the **[Rules](/rules)** for how it works.
