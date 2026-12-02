@@ -3,8 +3,10 @@ title: Welcome to Rovas
 format: full_html
 ---
 
-Rovas is the open platform for recording and recognizing contribution to the commons — volunteer work, gifts, and tax payments — on one comparable scale.
+Rovas is an open platform for recording and verifying economic value contributed to society in the form of volunteer work, gifts, and taxes paid.
 
-Operated by <a href="https://neofund.sk/" target="_new">NeoFund</a>, it turns verified contribution into **Chrons** (an auditable ledger of volunteer hours) and **Merits** (a non-transferable score of value given to society). Use Rovas to file work reports, support projects, and build a public Merit signal.
+It is operated by <a href="https://neofund.sk/" target="_new">NeoFund n.f.</a>. Verified volunteer work is recorded as **Chrons**, which can be exchanged for **Merits** — a non-transferable score of value donated to society — or used to access premium features of projects in Rovas.
+
+Through the companion mobile app <a href="https://neofund.sk/en/civic" target="_new">Civic</a>, Rovas records Merits for money contributed to society as gifts or taxes paid.
 
 See the **[Rules](/rules)** for how it works.

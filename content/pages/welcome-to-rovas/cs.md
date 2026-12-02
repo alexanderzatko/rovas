@@ -3,8 +3,10 @@ title: Vítejte v Rováši
 format: filtered_html
 ---
 
-Rováš je otevřená platforma pro evidenci a uznávání přínosu ke společnému dobru — dobrovolnické práce, darů a placení daní — na jedné srovnatelné stupnici.
+Rováš je otevřená platforma pro evidenci a ověřování ekonomické hodnoty předané společnosti ve formě dobrovolnické práce, darů a zaplacených daní.
 
-Provozuje ji <a href="https://neofund.sk/" target="_new">NeoFund</a>. Ověřený přínos se mění na **chrony** (auditovatelná evidence dobrovolnických hodin) a **merity** (nepřenosné skóre hodnoty darované společnosti). V Rováši můžete podávat pracovní výkazy, podporovat projekty a budovat veřejný merit signál.
+Provozuje ji <a href="https://neofund.sk/" target="_new">NeoFund n.f.</a>. Ověřená dobrovolnická práce se eviduje jako **chrony**, které je možné vyměnit za **merity** — nepřenosné skóre hodnoty darované společnosti — nebo použít pro přístup k prémiovým funkcím projektů v Rováši.
+
+Prostřednictvím propojené aplikace <a href="https://neofund.sk/sk/civic" target="_new">Civic</a> pro mobilní zařízení, Rováš eviduje merity za peníze předané společnosti ve formě darů nebo zaplacených daní.
 
 Jak to funguje, najdete na stránce **[Pravidla](/rules)**.
