@@ -1,9 +1,9 @@
 ---
-status: active
+status: done
 slug: chr-me-top-volunteer-attribution
 owner_repo: rovas
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-12-21
 ---
 
 # Attribute CHR→ME to `top_volunteer_projects`

@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 slug: merit-distribution-monthly-rate
 owner_repo: rovas
 created: 2026-12-21
