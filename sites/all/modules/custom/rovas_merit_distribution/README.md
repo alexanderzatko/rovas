@@ -2,7 +2,8 @@
 
 Drupal 7 module that produces an SVG histogram of all active users' merit
 scores on **power-of-ten (decade) boundaries** (`0, 1, 10, 100, …`), optionally
-highlighting one user's bin with a triangle pointer and their username.
+highlighting one user's bin with a triangle pointer and their username. Civic
+JSON also supports `metric=monthly_rate` (lifetime ME ÷ months active).
 
 ## What it provides
 
@@ -13,7 +14,8 @@ highlighting one user's bin with a triangle pointer and their username.
   registers via `hook_services_resources()` for any Services endpoint that
   opts in. Returns JSON `{status, svg, meta}`.
 - **Services resource** `merit_distribution` — JSON buckets only (Civic);
-  Bearer optional for `user_*` fields.
+  Bearer optional for `user_*` fields; `?metric=total|monthly_rate`
+  (default `total`).
 - **Admin preview** at `admin/reports/merit-distribution` (permission
   `access site reports`) — renders the chart inline with a small
   uid/width/height form and a cache-bust link.
@@ -32,10 +34,13 @@ LEFT JOIN {field_data_field_merit_decimal_part} d
 WHERE u.status <> 0 AND u.uid > 1
 ```
 
-Results are cached in the `cache` bin under
-`rovas_merit_distribution:merits` for 1 hour. The cache can be busted from
-the admin preview page (`?reset=1`) or programmatically via
-`cache_clear_all('rovas_merit_distribution:merits', 'cache')`.
+Raw rows (`uid`, total `merits`, `created`) are cached under
+`rovas_merit_distribution:merits` for 1 hour. Per-metric value lists used for
+binning are cached separately under
+`rovas_merit_distribution:merits:total` and
+`rovas_merit_distribution:merits:monthly_rate`. Bust all of them from the
+admin preview (`?reset=1`), via `_rovas_merit_distribution_cache_clear()`, or
+`cache_clear_all('rovas_merit_distribution:', 'cache', TRUE)`.
 
 ## Binning
 
@@ -110,6 +115,16 @@ keys `x_labels` and `count_labels`.
 
 Civic JSON (`GET /rovas/merit_distribution`) uses the same edges under
 `buckets` + `bin_edges_log10` (variable `buckets.length`).
+
+Optional query `metric=total|monthly_rate` (default `total`):
+
+| `metric` | Value binned / returned in Bearer `user_merits` |
+|----------|--------------------------------------------------|
+| `total` | Lifetime `total_me` |
+| `monthly_rate` | `total_me / max(1, (now − created) / 30.437 days)` |
+
+Unknown `metric` → HTTP 400. Users with value ≤ 0 are excluded from bins
+(same as today).
 
 ## Notes
 

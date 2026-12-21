@@ -1997,6 +1997,19 @@ function rovas_civic_users_lookup($username, $lang = NULL) {
   }
 
   $created_year = !empty($account->created) ? (int) date('Y', (int) $account->created) : 0;
+  $created_ts = !empty($account->created) ? (int) $account->created : 0;
+  $merits_per_month = 0.0;
+  if ($total_me > 0) {
+    if (function_exists('_rovas_merit_distribution_monthly_rate')) {
+      $merits_per_month = _rovas_merit_distribution_monthly_rate($total_me, $created_ts);
+    }
+    else {
+      // Fallback when rovas_merit_distribution is unavailable (same formula).
+      $days = max(0.0, (REQUEST_TIME - $created_ts) / 86400.0);
+      $months_active = max(1.0, $days / 30.437);
+      $merits_per_month = $total_me / $months_active;
+    }
+  }
 
   return array(
     'rovas_uid' => (string) $uid,
@@ -2004,6 +2017,7 @@ function rovas_civic_users_lookup($username, $lang = NULL) {
     'display_name' => $labels['display_name'],
     'member_since_year' => $created_year,
     'total_me' => round($total_me, 2),
+    'merits_per_month' => round($merits_per_month, 2),
     'by_category' => array(
       'taxes' => round($expertise['taxes'], 2),
       'charity' => round($expertise['charity'], 2),

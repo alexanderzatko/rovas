@@ -1,0 +1,19 @@
+<?php
+
+/**
+ * @file
+ * Install / update hooks for Rovas Merit Distribution.
+ */
+
+/**
+ * Clear merits caches after adding monthly_rate metric and created on rows.
+ */
+function rovas_merit_distribution_update_7001() {
+  if (function_exists('_rovas_merit_distribution_cache_clear')) {
+    _rovas_merit_distribution_cache_clear();
+  }
+  else {
+    cache_clear_all('rovas_merit_distribution:', 'cache', TRUE);
+  }
+  return t('Cleared rovas_merit_distribution caches (monthly_rate metric + created on collect rows).');
+}

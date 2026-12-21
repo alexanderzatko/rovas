@@ -28,7 +28,12 @@ define('ROVAS_MERIT_DISTRIBUTION_BIN_COUNT', 10);
 /** log10 sentinel for linear edge 0 (Civic: pow(10,e) < 1e-9 ⇒ zero). */
 define('ROVAS_MERIT_DISTRIBUTION_ZERO_LOG_SENTINEL', -20.0);
 define('ROVAS_MERIT_DISTRIBUTION_CACHE_TTL', 3600);
+/** Raw collect cache (uid + total merits + created). */
 define('ROVAS_MERIT_DISTRIBUTION_CACHE_KEY', 'rovas_merit_distribution:merits');
+/** Prefix for per-metric value caches (`…:total`, `…:monthly_rate`). */
+define('ROVAS_MERIT_DISTRIBUTION_CACHE_METRIC_PREFIX', 'rovas_merit_distribution:merits:');
+/** Mean Gregorian month length in days (365.2425 / 12). */
+define('ROVAS_MERIT_DISTRIBUTION_DAYS_PER_MONTH', 30.437);
 
 /* ===========================================================================
  * 1. Drupal hooks
@@ -113,10 +118,19 @@ function rovas_merit_distribution_services_resources() {
     'merit_distribution' => array(
       'operations' => array(
         'index' => array(
-          'help' => 'JSON Merit histogram buckets (no SVG). Optional Bearer fills user_bucket_index / user_merits / username.',
+          'help' => 'JSON Merit histogram buckets (no SVG). Optional ?metric=total|monthly_rate (default total). Optional Bearer fills user_bucket_index / user_merits / username in the same units.',
           'callback' => 'rovas_merit_distribution_json_index',
           'access callback' => 'services_access_menu',
-          'args' => array(),
+          'args' => array(
+            array(
+              'name' => 'metric',
+              'type' => 'string',
+              'description' => 'Value to bin: total (lifetime ME, default) or monthly_rate (ME / months_active).',
+              'source' => array('param' => 'metric'),
+              'optional' => TRUE,
+              'default value' => 'total',
+            ),
+          ),
         ),
       ),
     ),
@@ -128,16 +142,84 @@ function rovas_merit_distribution_services_resources() {
  * ========================================================================= */
 
 /**
- * Collects every active non-anonymous user's total merit score.
+ * Bust all merit-distribution caches (raw + per-metric).
+ */
+function _rovas_merit_distribution_cache_clear() {
+  cache_clear_all('rovas_merit_distribution:', 'cache', TRUE);
+}
+
+/**
+ * Normalize / validate the histogram metric query value.
+ *
+ * @param string|null $metric
+ *
+ * @return string|false
+ *   'total' or 'monthly_rate', or FALSE if unknown.
+ */
+function _rovas_merit_distribution_normalize_metric($metric) {
+  $metric = strtolower(trim((string) $metric));
+  if ($metric === '' || $metric === 'total') {
+    return 'total';
+  }
+  if ($metric === 'monthly_rate') {
+    return 'monthly_rate';
+  }
+  return FALSE;
+}
+
+/**
+ * Membership length in months for monthly_rate (min 1).
+ *
+ * months_active = max(1, (now − created) / 30.437 days)
+ *
+ * @param int $created
+ *   Drupal {users}.created unix timestamp.
+ *
+ * @return float
+ */
+function _rovas_merit_distribution_months_active($created) {
+  $created = (int) $created;
+  if ($created <= 0) {
+    return 1.0;
+  }
+  $days = (REQUEST_TIME - $created) / 86400.0;
+  if ($days < 0) {
+    $days = 0.0;
+  }
+  return max(1.0, $days / ROVAS_MERIT_DISTRIBUTION_DAYS_PER_MONTH);
+}
+
+/**
+ * Lifetime average ME/month for a user.
+ *
+ * @param float $total_me
+ * @param int $created
+ *   Drupal {users}.created.
+ *
+ * @return float
+ *   0 when total_me ≤ 0; otherwise total_me / months_active.
+ */
+function _rovas_merit_distribution_monthly_rate($total_me, $created) {
+  $total_me = (float) $total_me;
+  if ($total_me <= 0) {
+    return 0.0;
+  }
+  return $total_me / _rovas_merit_distribution_months_active($created);
+}
+
+/**
+ * Collects every active non-anonymous user's total merit score (+ created).
  *
  * Mirrors the query used by _base_user_me_rank() in rovas_base so the
- * distribution stays consistent with the user-rank popover.
+ * distribution stays consistent with the user-rank popover. Cached under
+ * ROVAS_MERIT_DISTRIBUTION_CACHE_KEY. Rows include ->created for monthly_rate.
  *
  * @param bool $reset
  *   TRUE to bypass and rebuild the cache.
  *
  * @return array
- *   Indexed array of stdClass with ->uid (int) and ->merits (float).
+ *   Indexed array of stdClass with ->uid (int), ->merits (float),
+ *   ->created (int).
  */
 function _rovas_merit_distribution_collect_merits($reset = FALSE) {
   if (!$reset) {
@@ -149,6 +231,7 @@ function _rovas_merit_distribution_collect_merits($reset = FALSE) {
 
   $result = db_query("
     SELECT u.uid AS uid,
+           u.created AS created,
            (IFNULL(pt.points, 0) + IFNULL(d.field_merit_decimal_part_value, 0)) AS merits
     FROM {users} u
     LEFT JOIN {userpoints_total} pt ON u.uid = pt.uid
@@ -165,11 +248,63 @@ function _rovas_merit_distribution_collect_merits($reset = FALSE) {
     $rows[] = (object) array(
       'uid' => (int) $row->uid,
       'merits' => (float) $row->merits,
+      'created' => (int) $row->created,
     );
   }
 
   cache_set(
     ROVAS_MERIT_DISTRIBUTION_CACHE_KEY,
+    $rows,
+    'cache',
+    REQUEST_TIME + ROVAS_MERIT_DISTRIBUTION_CACHE_TTL
+  );
+
+  return $rows;
+}
+
+/**
+ * Collect per-user values ready for decade binning for a given metric.
+ *
+ * Separate cache key segment per metric so switching Total/Monthly never
+ * serves the other metric's values.
+ *
+ * @param string $metric
+ *   'total' or 'monthly_rate' (already normalized).
+ * @param bool $reset
+ *
+ * @return array
+ *   Indexed array of stdClass with ->uid and ->merits (value to bin).
+ */
+function _rovas_merit_distribution_collect_for_metric($metric, $reset = FALSE) {
+  $metric = _rovas_merit_distribution_normalize_metric($metric);
+  if ($metric === FALSE) {
+    $metric = 'total';
+  }
+
+  $cid = ROVAS_MERIT_DISTRIBUTION_CACHE_METRIC_PREFIX . $metric;
+  if (!$reset) {
+    $cached = cache_get($cid);
+    if ($cached && isset($cached->data) && is_array($cached->data)) {
+      return $cached->data;
+    }
+  }
+
+  $raw = _rovas_merit_distribution_collect_merits($reset);
+  $rows = array();
+  foreach ($raw as $row) {
+    $value = (float) $row->merits;
+    if ($metric === 'monthly_rate') {
+      $created = isset($row->created) ? (int) $row->created : 0;
+      $value = _rovas_merit_distribution_monthly_rate($value, $created);
+    }
+    $rows[] = (object) array(
+      'uid' => (int) $row->uid,
+      'merits' => $value,
+    );
+  }
+
+  cache_set(
+    $cid,
     $rows,
     'cache',
     REQUEST_TIME + ROVAS_MERIT_DISTRIBUTION_CACHE_TTL
@@ -205,6 +340,51 @@ function _rovas_merit_distribution_user_merits($uid) {
   ", array(':uid' => $uid))->fetchObject();
 
   return $row ? (float) $row->merits : NULL;
+}
+
+/**
+ * Single-user value in the same units as a histogram metric.
+ *
+ * @param int $uid
+ * @param string $metric
+ *   'total' or 'monthly_rate'.
+ *
+ * @return float|null
+ *   NULL if the user is unknown / blocked; otherwise the metric value
+ *   (0 for monthly_rate when total_me ≤ 0).
+ */
+function _rovas_merit_distribution_user_metric_value($uid, $metric = 'total') {
+  $metric = _rovas_merit_distribution_normalize_metric($metric);
+  if ($metric === FALSE) {
+    $metric = 'total';
+  }
+
+  $uid = (int) $uid;
+  if ($uid <= 1) {
+    return NULL;
+  }
+
+  $row = db_query("
+    SELECT u.created AS created,
+           (IFNULL(pt.points, 0) + IFNULL(d.field_merit_decimal_part_value, 0)) AS merits
+    FROM {users} u
+    LEFT JOIN {userpoints_total} pt ON u.uid = pt.uid
+    LEFT JOIN {field_data_field_merit_decimal_part} d
+      ON u.uid = d.entity_id
+      AND d.entity_type = 'user'
+      AND d.deleted = 0
+    WHERE u.uid = :uid AND u.status <> 0
+  ", array(':uid' => $uid))->fetchObject();
+
+  if (!$row) {
+    return NULL;
+  }
+
+  $total = (float) $row->merits;
+  if ($metric === 'monthly_rate') {
+    return _rovas_merit_distribution_monthly_rate($total, (int) $row->created);
+  }
+  return $total;
 }
 
 /* ===========================================================================
@@ -781,15 +961,30 @@ function rovas_merit_distribution_endpoint_index($uid = NULL, $width = NULL, $he
  * Services callback: GET /rovas/merit_distribution (JSON buckets only).
  *
  * Public when anonymous. With Bearer (or any authenticated $user), includes
- * user_bucket_index, user_merits, username.
+ * user_bucket_index, user_merits, username — all in the same units as
+ * ?metric= (total ME or ME/month).
+ *
+ * @param string $metric
+ *   'total' (default) or 'monthly_rate'.
  *
  * @return array
  */
-function rovas_merit_distribution_json_index() {
+function rovas_merit_distribution_json_index($metric = 'total') {
   global $user;
 
+  // Prefer the query string so ?metric= works even if Services has not yet
+  // picked up the new optional arg definition after deploy.
+  if (isset($_GET['metric'])) {
+    $metric = $_GET['metric'];
+  }
+
+  $metric_norm = _rovas_merit_distribution_normalize_metric($metric);
+  if ($metric_norm === FALSE) {
+    return services_error(t('Unknown metric. Use total or monthly_rate.'), 400);
+  }
+
   try {
-    $merits_rows = _rovas_merit_distribution_collect_merits();
+    $merits_rows = _rovas_merit_distribution_collect_for_metric($metric_norm);
     $bins = _rovas_merit_distribution_compute_bins($merits_rows);
   }
   catch (Exception $e) {
@@ -825,7 +1020,7 @@ function rovas_merit_distribution_json_index() {
   }
 
   if ($uid) {
-    $user_merits = _rovas_merit_distribution_user_merits($uid);
+    $user_merits = _rovas_merit_distribution_user_metric_value($uid, $metric_norm);
     $account = user_load($uid);
     $out['user_bucket_index'] = _rovas_merit_distribution_user_bin($bins, $user_merits);
     $out['user_merits'] = $user_merits !== NULL ? (float) $user_merits : NULL;
@@ -887,7 +1082,7 @@ function rovas_merit_distribution_preview_page() {
   global $user;
 
   if (!empty($_GET['reset'])) {
-    cache_clear_all(ROVAS_MERIT_DISTRIBUTION_CACHE_KEY, 'cache');
+    _rovas_merit_distribution_cache_clear();
     drupal_set_message(t('Merit distribution cache cleared.'));
   }
 
