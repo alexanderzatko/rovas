@@ -1,0 +1,7 @@
+#
+# robots.txt for staging (dev.rovas.app / /var/www/rovdev).
+# Installed over the docroot robots.txt by ops/deploy_rovdev.sh and
+# ops/deploy-rovas after rsync. Production uses the repo-root robots.txt.
+#
+User-agent: *
+Disallow: /

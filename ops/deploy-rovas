@@ -7,6 +7,7 @@
 # Installed on the VPS as /usr/local/bin/deploy-rovas. Keep that copy in sync
 # with this file (ops/deploy_magura.sh / deploy_rovdev.sh are for laptop→VPS
 # rsync; this is the on-box git staging path).
+# On dev, after rsync, ops/robots.dev.txt is copied over robots.txt.
 
 set -euo pipefail
 
@@ -100,6 +101,13 @@ GIT_SSH_COMMAND="${GIT_SSH_COMMAND_BASE[*]}" git pull origin "$GIT_BRANCH"
 
 step "2/4  Syncing files to ${TARGET_DIR}"
 rsync "${RSYNC_OPTS[@]}" . "$TARGET_DIR"
+
+if [[ "$ENV" == "dev" ]]; then
+  [[ -f "$TARGET_DIR/ops/robots.dev.txt" ]] || fail "Missing $TARGET_DIR/ops/robots.dev.txt"
+  cp "$TARGET_DIR/ops/robots.dev.txt" "$TARGET_DIR/robots.txt"
+  chown www-data:www-data "$TARGET_DIR/robots.txt"
+  info "Installed staging robots.txt (deny all crawlers)"
+fi
 
 step "3/4  Ensuring Apple Sign-In libraries"
 ensure_apple_signin_libs "$TARGET_DIR"

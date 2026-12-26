@@ -13,6 +13,8 @@ set -euo pipefail
 # Apple Sign-In deps are Drupal libraries under sites/all/libraries/
 # (php-jwt, phpseclib, constant_time_encoding). After rsync, this script
 # ensures they exist on the server (download if missing).
+# Staging robots.txt is ops/robots.dev.txt (deny all crawlers); copied
+# over the docroot robots.txt after rsync so prod's file is not served.
 
 TARGET=${1:?"Provide ssh target (e.g. root@magura)"}
 DEST=/var/www/rovdev
@@ -28,6 +30,9 @@ rsync -az --delete \
 
 ssh "$TARGET" "bash -s" <<EOF
 set -euo pipefail
+test -f '$DEST/ops/robots.dev.txt'
+cp '$DEST/ops/robots.dev.txt' '$DEST/robots.txt'
+chown www-data:www-data '$DEST/robots.txt'
 LIB='$DEST/sites/all/libraries'
 mkdir -p "\$LIB"
 TMP=\$(mktemp -d)

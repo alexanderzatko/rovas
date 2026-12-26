@@ -62,6 +62,18 @@ diff -rq /var/www/rovas/sites/all/modules /var/www/rovdev/sites/all/modules
 diff -rq /var/www/rovas/sites/all/libraries /var/www/rovdev/sites/all/libraries
 ```
 
+The clone copies production `robots.txt`. Restore the staging deny-all file
+before leaving the site crawlable (the next `deploy-rovas dev` /
+`ops/deploy_rovdev.sh` also does this):
+
+```bash
+cp /var/www/rovdev/ops/robots.dev.txt /var/www/rovdev/robots.txt
+chown www-data:www-data /var/www/rovdev/robots.txt
+```
+
+If the clone is from current prod and `ops/robots.dev.txt` is not on the
+server yet, wait until the Civic-era tree is deployed, then copy.
+
 ### 3. Public files
 
 ```bash
@@ -137,4 +149,5 @@ drush74 php-eval "print get_class(drupal_mail_system('rules', 'mail'));"
 - No writes under `/var/www/rovas`; never import into DB `rovas`
 - Code rsync is **prod → rovdev only**
 - Confirm `DevelMailLog` before browsing the clone
+- After clone, `/var/www/rovdev/robots.txt` must be the deny-all staging file
 - Do not run live payment tests against production Stripe keys on the clone

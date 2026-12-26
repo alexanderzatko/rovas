@@ -18,6 +18,13 @@ Laptop scripts rsync the local tree, ensure the same Apple libraries, run
 `drush74 updb` + `cc all`. They do **not** overwrite `sites/*/settings.php`
 or `sites/*/files/`.
 
+**robots.txt:** repo-root [`robots.txt`](../robots.txt) is production
+(search and link-preview crawlers allowed; AI training crawlers disallowed).
+After rsync to rovdev, both `ops/deploy_rovdev.sh` and `deploy-rovas` copy
+[`ops/robots.dev.txt`](../ops/robots.dev.txt) (`Disallow: /`) over
+`/var/www/rovdev/robots.txt`. A prod→dev clone restores the production file
+until the next rovdev deploy (or a manual copy).
+
 To refresh rovdev as a full production clone (code/modules/libraries + DB +
 files) before a deploy rehearsal, see
 [`clone-prod-to-rovdev.md`](clone-prod-to-rovdev.md). Civic cutover steps on
